@@ -16,3 +16,8 @@
 # Local output
 Output/
 *.log
+
+# Cloudflare Worker build artifacts
+worker/build/
+worker/target/
+worker/.wrangler/

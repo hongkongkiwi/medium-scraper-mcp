@@ -1,0 +1,23 @@
+[package]
+name = "medium-scraper-worker"
+version = "2.0.0"
+edition = "2021"
+rust-version = "1.89"
+description = "Cloudflare Workers Streamable HTTP MCP endpoint for medium-scraper-mcp (pure-HTTP tools)"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+scraper = "0.22"
+schemars = { version = "1.0", features = ["derive"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+url = "2.5"
+worker = "0.9"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "medium-scraper-mcp",
+  "main": "build/worker/shim.mjs",
+  "compatibility_date": "2026-11-21",
+  "observability": {
+    "enabled": true
+  },
+  "build": {
+    "command": "bash build.sh"
+  }
+}
