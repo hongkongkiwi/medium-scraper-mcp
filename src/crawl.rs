@@ -81,7 +81,10 @@ impl Crawler {
         }
         let mut out = Vec::new();
         for h in handles {
-            out.push(h.await.unwrap_or_else(|e| error_result("join error", &e.to_string())));
+            out.push(
+                h.await
+                    .unwrap_or_else(|e| error_result("join error", &e.to_string())),
+            );
         }
         out
     }
@@ -130,12 +133,15 @@ impl Crawler {
             Err(e) => {
                 // fall back to plain page fetch when transcript extraction fails
                 let mut result = self
-                    .fetch_page_plain(url, FetchOptions {
-                        format: OutputFormat::Markdown,
-                        max_chars: self.cfg.max_content_chars,
-                        use_llm: false,
-                        llm_instruction: None,
-                    })
+                    .fetch_page_plain(
+                        url,
+                        FetchOptions {
+                            format: OutputFormat::Markdown,
+                            max_chars: self.cfg.max_content_chars,
+                            use_llm: false,
+                            llm_instruction: None,
+                        },
+                    )
                     .await
                     .unwrap_or_else(|page_err| error_result(url, &page_err.to_string()));
                 result.error = Some(format!("transcript extraction failed: {e}"));
@@ -147,8 +153,8 @@ impl Crawler {
     /// Fast HTTP path with browser escalation for blocked/thin pages.
     async fn fetch_page(&self, url: &str, opts: FetchOptions) -> anyhow::Result<FetchResult> {
         let mut result = self.fetch_page_plain(url, opts).await?;
-        let text_thin = opts.format == OutputFormat::Markdown
-            && result.content.split_whitespace().count() < 60;
+        let text_thin =
+            opts.format == OutputFormat::Markdown && result.content.split_whitespace().count() < 60;
         if (result.blocked || text_thin) && self.cfg.use_browser_fallback {
             if let Ok(rendered) = browser::render(&self.cfg, url).await {
                 if !is_blocked(&rendered.html) {

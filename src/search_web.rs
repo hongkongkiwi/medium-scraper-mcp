@@ -460,7 +460,10 @@ fn dedupe(hits: Vec<WebSearchHit>) -> Vec<WebSearchHit> {
             continue;
         }
         let norm_title = norm_title(&h.title);
-        if seen_title.iter().any(|t| title_similarity(t, &norm_title) >= 0.85) {
+        if seen_title
+            .iter()
+            .any(|t| title_similarity(t, &norm_title) >= 0.85)
+        {
             continue;
         }
         seen_title.push(norm_title);
@@ -520,16 +523,34 @@ mod tests {
             decode_ddg_href("//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fa&rut=abc"),
             "https://example.com/a"
         );
-        assert_eq!(decode_ddg_href("https://example.com/direct"), "https://example.com/direct");
+        assert_eq!(
+            decode_ddg_href("https://example.com/direct"),
+            "https://example.com/direct"
+        );
         assert_eq!(decode_ddg_href("/relative"), "");
     }
 
     #[test]
     fn title_dedupe() {
         let hits = vec![
-            WebSearchHit { title: "Rust Async Guide".into(), url: "https://a.com/1".into(), snippet: String::new(), engine: "bing".into() },
-            WebSearchHit { title: "Guide Async Rust".into(), url: "https://b.com/2".into(), snippet: String::new(), engine: "bing".into() },
-            WebSearchHit { title: "Totally Different Topic".into(), url: "https://c.com/3".into(), snippet: String::new(), engine: "bing".into() },
+            WebSearchHit {
+                title: "Rust Async Guide".into(),
+                url: "https://a.com/1".into(),
+                snippet: String::new(),
+                engine: "bing".into(),
+            },
+            WebSearchHit {
+                title: "Guide Async Rust".into(),
+                url: "https://b.com/2".into(),
+                snippet: String::new(),
+                engine: "bing".into(),
+            },
+            WebSearchHit {
+                title: "Totally Different Topic".into(),
+                url: "https://c.com/3".into(),
+                snippet: String::new(),
+                engine: "bing".into(),
+            },
         ];
         let out = dedupe(hits);
         assert_eq!(out.len(), 2);

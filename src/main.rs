@@ -75,6 +75,20 @@ enum Command {
     },
     /// Print dependency/environment status as JSON
     Doctor,
+    /// List available MCP tools
+    Tools {
+        /// Output full JSON tool definitions including input schemas
+        #[arg(long)]
+        json: bool,
+    },
+    /// Call any MCP tool directly by name with a JSON arguments object
+    Call {
+        /// Tool name (run `medium-scraper-mcp tools` to list)
+        tool: String,
+        /// JSON object of tool arguments (default: '{}')
+        #[arg(long, default_value = "{}")]
+        args: String,
+    },
 }
 
 #[tokio::main]
@@ -168,7 +182,9 @@ async fn main() -> Result<()> {
             max_results,
         }) => {
             let http = HttpFetcher::new(std::sync::Arc::new(cfg))?;
-            let outcome = medium_scraper_mcp::search_web::search(&http, &query, &engine, max_results, "").await?;
+            let outcome =
+                medium_scraper_mcp::search_web::search(&http, &query, &engine, max_results, "")
+                    .await?;
             println!("{}", serde_json::to_string_pretty(&outcome)?);
             Ok(())
         }
@@ -184,6 +200,42 @@ async fn main() -> Result<()> {
                 "openai_model": cfg.openai.as_ref().map(|o| o.model.clone()),
             });
             println!("{}", serde_json::to_string_pretty(&status)?);
+            Ok(())
+        }
+        Some(Command::Tools { json: as_json }) => {
+            let server = MediumScraperServer::new(cfg).context("build MCP server")?;
+            let tools = server.list_tools();
+            if as_json {
+                println!("{}", serde_json::to_string_pretty(&tools)?);
+            } else {
+                for t in &tools {
+                    let desc = t.description.as_deref().unwrap_or("");
+                    println!("{}\t{}", t.name, desc);
+                }
+            }
+            Ok(())
+        }
+        Some(Command::Call { tool, args }) => {
+            let parsed: serde_json::Value =
+                serde_json::from_str(&args).context("invalid JSON arguments")?;
+            if !parsed.is_object() {
+                anyhow::bail!("tool arguments must be a JSON object");
+            }
+            let server = MediumScraperServer::new(cfg).context("build MCP server")?;
+            let result = server
+                .call_tool_cli(&tool, parsed)
+                .await
+                .map_err(|e| anyhow::anyhow!("{e}"))?;
+            for item in &result.content {
+                if let Some(text) = item.as_text() {
+                    println!("{}", text.text);
+                } else {
+                    println!("{}", serde_json::to_string_pretty(item)?);
+                }
+            }
+            if result.is_error == Some(true) {
+                std::process::exit(1);
+            }
             Ok(())
         }
     }

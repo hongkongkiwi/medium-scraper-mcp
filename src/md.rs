@@ -104,8 +104,27 @@ impl Renderer {
 }
 
 const BLOCK_TAGS: &[&str] = &[
-    "p", "div", "section", "article", "header", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol",
-    "li", "blockquote", "pre", "figure", "figcaption", "table", "hr", "main",
+    "p",
+    "div",
+    "section",
+    "article",
+    "header",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "ul",
+    "ol",
+    "li",
+    "blockquote",
+    "pre",
+    "figure",
+    "figcaption",
+    "table",
+    "hr",
+    "main",
 ];
 
 impl Renderer {
@@ -168,9 +187,7 @@ impl Renderer {
                 };
                 self.list_stack.push((marker, counter_start));
                 for li in el.children() {
-                    if let Some(li_el) =
-                        ElementRef::wrap(li).filter(|l| l.value().name() == "li")
-                    {
+                    if let Some(li_el) = ElementRef::wrap(li).filter(|l| l.value().name() == "li") {
                         self.render_li(li_el);
                     }
                 }
@@ -396,9 +413,7 @@ impl InlineCollector {
                         }
                         "img" => {
                             if self.opts.include_images {
-                                if let Some(src) =
-                                    pick_img_src(ElementRef::wrap(child).unwrap())
-                                {
+                                if let Some(src) = pick_img_src(ElementRef::wrap(child).unwrap()) {
                                     let alt = e.attr("alt").unwrap_or("").trim();
                                     out.push_str(&format!(" ![{alt}]({src}) "));
                                 }
@@ -542,7 +557,8 @@ mod tests {
 
     #[test]
     fn nested_lists() {
-        let html = r#"<article><ol><li>first</li><li>second<ul><li>inner</li></ul></li></ol></article>"#;
+        let html =
+            r#"<article><ol><li>first</li><li>second<ul><li>inner</li></ul></li></ol></article>"#;
         let md = convert(html);
         assert!(md.contains("1. first"), "md was: {md}");
         assert!(md.contains("2. second"));

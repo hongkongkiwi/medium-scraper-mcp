@@ -223,7 +223,13 @@ pub fn with_frontmatter(article: &Article) -> String {
     }
     fm.push_str(&format!(
         "url: {}\n",
-        yaml_str(article.meta.canonical.as_deref().unwrap_or(&article.meta.url))
+        yaml_str(
+            article
+                .meta
+                .canonical
+                .as_deref()
+                .unwrap_or(&article.meta.url)
+        )
     ));
     if let Some(rt) = &article.meta.reading_time {
         fm.push_str(&format!("reading_time: {}\n", yaml_str(rt)));
@@ -247,8 +253,12 @@ mod tests {
 
     #[test]
     fn medium_url_detection() {
-        assert!(is_medium_url("https://medium.com/@user/post-123-a1b2c3d4e5f6"));
-        assert!(is_medium_url("https://user.medium.com/post-123-a1b2c3d4e5f6"));
+        assert!(is_medium_url(
+            "https://medium.com/@user/post-123-a1b2c3d4e5f6"
+        ));
+        assert!(is_medium_url(
+            "https://user.medium.com/post-123-a1b2c3d4e5f6"
+        ));
         assert!(is_medium_url("https://medium.com/p/055527a739dd"));
         assert!(is_medium_url(
             "https://towardsdatascience.com/some-title-here-a1b2c3d4e5f6"
@@ -284,7 +294,11 @@ mod tests {
                 <a href="https://medium.com/tag/rust">rust</a>
             </article>
         </body></html>"#;
-        let (meta, md, paywalled) = parse_article(html, "https://medium.com/@t/test-post-a1b2c3d4e5f6", MdOptions::default());
+        let (meta, md, paywalled) = parse_article(
+            html,
+            "https://medium.com/@t/test-post-a1b2c3d4e5f6",
+            MdOptions::default(),
+        );
         assert_eq!(meta.title, "Test Post");
         assert_eq!(meta.author, "Tester");
         assert!(meta.tags.contains(&"rust".to_string()));

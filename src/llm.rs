@@ -111,7 +111,9 @@ pub async fn cleanup(
             },
         ],
         temperature: 0.0,
-        response_format: ResponseFormat { kind: "json_object" },
+        response_format: ResponseFormat {
+            kind: "json_object",
+        },
     };
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(120))
@@ -127,7 +129,10 @@ pub async fn cleanup(
     let status = resp.status();
     if !status.is_success() {
         let body = resp.text().await.unwrap_or_default();
-        return Err(anyhow!("LLM endpoint returned HTTP {status}: {}", truncate(&body, 300)));
+        return Err(anyhow!(
+            "LLM endpoint returned HTTP {status}: {}",
+            truncate(&body, 300)
+        ));
     }
     let parsed: ChatResponse = resp.json().await.context("LLM response parse")?;
     let content = parsed
@@ -176,7 +181,9 @@ mod tests {
                 _marker: std::marker::PhantomData,
             }],
             temperature: 0.0,
-            response_format: ResponseFormat { kind: "json_object" },
+            response_format: ResponseFormat {
+                kind: "json_object",
+            },
         };
         let v = serde_json::to_value(&req).unwrap();
         assert_eq!(v["response_format"]["type"], "json_object");

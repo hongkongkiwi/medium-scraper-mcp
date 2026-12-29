@@ -27,7 +27,11 @@ pub fn find_chrome() -> Option<PathBuf> {
             return Some(p);
         }
     }
-    let linux_candidates = ["/usr/bin/google-chrome", "/usr/bin/chromium-browser", "/usr/bin/chromium"];
+    let linux_candidates = [
+        "/usr/bin/google-chrome",
+        "/usr/bin/chromium-browser",
+        "/usr/bin/chromium",
+    ];
     for c in linux_candidates {
         let p = PathBuf::from(c);
         if p.exists() {

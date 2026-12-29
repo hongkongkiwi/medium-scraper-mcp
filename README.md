@@ -102,9 +102,12 @@ The v1 paywall-bypass proxy chain is preserved and the mcp-medium-reader frontma
 
 ## One-shot CLI
 
-The same binary doubles as a stateless CLI (a port of crawl4ai-mcp's `crawl4agent`):
+The same binary doubles as a stateless CLI (a port of crawl4ai-mcp's `crawl4agent`) and supports invoking any MCP tool directly via `tools` / `call`:
 
 ```bash
+medium-scraper-mcp tools
+medium-scraper-mcp tools --json
+medium-scraper-mcp call read_medium_post --args '{"url":"https://medium.com/..."}'
 medium-scraper-mcp fetch "https://example.com/article" --format markdown
 medium-scraper-mcp search "rust async" --tag rust --limit 5
 medium-scraper-mcp search-web "agent framework" --engine auto --max-results 5
