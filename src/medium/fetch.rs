@@ -57,13 +57,17 @@ impl<'a> MediumFetcher<'a> {
     pub async fn read(&self, url: &str, opts: ReadOptions) -> Result<Article> {
         let fetched = self.http.get(url, None).await?;
         if fetched.status == 404 || fetched.status == 410 {
-            return Err(anyhow!("article not found (HTTP {}): {url}", fetched.status));
+            return Err(anyhow!(
+                "article not found (HTTP {}): {url}",
+                fetched.status
+            ));
         }
         let md_opts = MdOptions {
             include_images: opts.include_images,
             include_code: opts.include_code,
         };
-        let (meta, body, paywalled) = parse::parse_article(&fetched.body, &fetched.final_url, md_opts);
+        let (meta, body, paywalled) =
+            parse::parse_article(&fetched.body, &fetched.final_url, md_opts);
         let direct_words = body.split_whitespace().count();
 
         let direct_usable = !paywalled && direct_words >= 30 && !is_blocked(&fetched.body);
@@ -118,12 +122,7 @@ impl<'a> MediumFetcher<'a> {
         ))
     }
 
-    async fn try_proxy(
-        &self,
-        kind: ProxyKind,
-        url: &str,
-        md_opts: MdOptions,
-    ) -> Option<Article> {
+    async fn try_proxy(&self, kind: ProxyKind, url: &str, md_opts: MdOptions) -> Option<Article> {
         let proxy_url = match kind {
             ProxyKind::Freedium => format!("https://freedium.cfd/{url}"),
             ProxyKind::Readmedium => {

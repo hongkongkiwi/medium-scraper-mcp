@@ -184,7 +184,8 @@ mod tests {
 
     #[test]
     fn image_regex_finds_urls() {
-        let md = "text\n![alt](https://miro.medium.com/max/700/a.png)\nmore\n![x](https://b.com/c.jpg)";
+        let md =
+            "text\n![alt](https://miro.medium.com/max/700/a.png)\nmore\n![x](https://b.com/c.jpg)";
         let re = img_re();
         let urls: Vec<String> = re
             .captures_iter(md)

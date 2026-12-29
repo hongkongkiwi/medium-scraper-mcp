@@ -37,10 +37,7 @@ pub struct Config {
 impl Config {
     pub fn from_env() -> Self {
         let timeout = env_duration("MEDIUM_SCRAPER_TIMEOUT_MS", 30_000);
-        let openai = match (
-            env_str(&["OPENAI_BASE_URL"]),
-            env_str(&["OPENAI_API_KEY"]),
-        ) {
+        let openai = match (env_str(&["OPENAI_BASE_URL"]), env_str(&["OPENAI_API_KEY"])) {
             (Some(base), Some(key)) => Some(OpenAiConfig {
                 base_url: base.trim_end_matches('/').to_string(),
                 api_key: key,
@@ -149,9 +146,18 @@ mod tests {
     fn proxy_formats_normalize() {
         assert_eq!(normalize_proxy("7890"), "http://127.0.0.1:7890");
         assert_eq!(normalize_proxy("127.0.0.1:7890"), "http://127.0.0.1:7890");
-        assert_eq!(normalize_proxy("socket5://10.0.0.1:1080"), "socks5://10.0.0.1:1080");
-        assert_eq!(normalize_proxy("socks5://10.0.0.1:1080"), "socks5://10.0.0.1:1080");
-        assert_eq!(normalize_proxy("https://proxy.example.com:8443"), "https://proxy.example.com:8443");
+        assert_eq!(
+            normalize_proxy("socket5://10.0.0.1:1080"),
+            "socks5://10.0.0.1:1080"
+        );
+        assert_eq!(
+            normalize_proxy("socks5://10.0.0.1:1080"),
+            "socks5://10.0.0.1:1080"
+        );
+        assert_eq!(
+            normalize_proxy("https://proxy.example.com:8443"),
+            "https://proxy.example.com:8443"
+        );
         assert_eq!(normalize_proxy(""), "");
     }
 }

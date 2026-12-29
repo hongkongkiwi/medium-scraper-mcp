@@ -7,12 +7,8 @@ use crate::medium::parse::{self, with_frontmatter, Article};
 use crate::medium::search::{MediumSearch, SearchHit};
 use crate::search_web;
 use rmcp::{
-    handler::server::wrapper::Parameters,
-    model::*,
-    schemars,
-    tool, tool_handler, tool_router,
-    ErrorData as McpError,
-    ServerHandler,
+    handler::server::wrapper::Parameters, model::*, schemars, tool, tool_handler, tool_router,
+    ErrorData as McpError, ServerHandler,
 };
 use serde::Deserialize;
 use std::sync::Arc;
@@ -139,10 +135,7 @@ impl MediumScraperServer {
     pub fn new(cfg: Config) -> anyhow::Result<Self> {
         let cfg = Arc::new(cfg);
         let http = Arc::new(HttpFetcher::new(cfg.clone())?);
-        Ok(Self {
-            cfg,
-            http,
-        })
+        Ok(Self { cfg, http })
     }
 
     fn read_opts(
@@ -156,9 +149,7 @@ impl MediumScraperServer {
             include_images: include_images.unwrap_or(true),
             include_code: include_code.unwrap_or(true),
             bypass_paywall: bypass.unwrap_or(true),
-            preferred_proxy: proxy
-                .map(ProxyKind::parse)
-                .unwrap_or(ProxyKind::Auto),
+            preferred_proxy: proxy.map(ProxyKind::parse).unwrap_or(ProxyKind::Auto),
         }
     }
 
@@ -179,19 +170,35 @@ impl MediumScraperServer {
     ) -> Result<CallToolResult, McpError> {
         match args.operation.as_str() {
             "search" => {
-                let query = args.query.ok_or_else(|| McpError::invalid_params("query is required for search operation", None))?;
+                let query = args.query.ok_or_else(|| {
+                    McpError::invalid_params("query is required for search operation", None)
+                })?;
                 let hits = self
-                    .run_search(&query, args.tag.as_deref(), args.limit.unwrap_or(10) as usize)
+                    .run_search(
+                        &query,
+                        args.tag.as_deref(),
+                        args.limit.unwrap_or(10) as usize,
+                    )
                     .await?;
                 self.json_result(&hits)
             }
             "convert" => {
-                let url = args.url.ok_or_else(|| McpError::invalid_params("url is required for convert operation", None))?;
-                let opts = self.read_opts(args.include_images, args.include_code, args.bypass_paywall, args.preferred_proxy.as_deref());
+                let url = args.url.ok_or_else(|| {
+                    McpError::invalid_params("url is required for convert operation", None)
+                })?;
+                let opts = self.read_opts(
+                    args.include_images,
+                    args.include_code,
+                    args.bypass_paywall,
+                    args.preferred_proxy.as_deref(),
+                );
                 let article = self.read_article(&url, opts).await?;
                 let mut md = self.article_payload(&article, true);
                 if article.via != "direct" {
-                    md.push_str(&format!("\n\n---\n*Content retrieved via {} proxy (paywall bypass)*\n", article.via));
+                    md.push_str(&format!(
+                        "\n\n---\n*Content retrieved via {} proxy (paywall bypass)*\n",
+                        article.via
+                    ));
                 }
                 if article.paywalled {
                     md.push_str(&paywall_notice());
@@ -199,7 +206,9 @@ impl MediumScraperServer {
                 self.text_result(md)
             }
             "info" => {
-                let url = args.url.ok_or_else(|| McpError::invalid_params("url is required for info operation", None))?;
+                let url = args.url.ok_or_else(|| {
+                    McpError::invalid_params("url is required for info operation", None)
+                })?;
                 let article = self.read_article(&url, ReadOptions::default()).await?;
                 self.json_result(&article.meta)
             }
@@ -246,10 +255,15 @@ impl MediumScraperServer {
         };
         let downloader = Downloader { fetcher };
         let report = downloader
-            .download(&args.url, self.read_opts(None, None, Some(true), Some("auto")), &dir)
+            .download(
+                &args.url,
+                self.read_opts(None, None, Some(true), Some("auto")),
+                &dir,
+            )
             .await
             .map_err(|e| McpError::internal_error(e.to_string(), None))?;
-        let summary = format!(
+        let summary =
+            format!(
             "Downloaded post to `{}`.\nAssets dir: `{}`\nImages downloaded: {} (failed: {})\n{}",
             report.markdown_path,
             report.assets_dir,
@@ -279,7 +293,9 @@ impl MediumScraperServer {
         Parameters(args): Parameters<SearchMediumArgs>,
     ) -> Result<CallToolResult, McpError> {
         let limit = args.limit.unwrap_or(10).clamp(1, 50) as usize;
-        let hits = self.run_search(&args.query, args.tag.as_deref(), limit).await?;
+        let hits = self
+            .run_search(&args.query, args.tag.as_deref(), limit)
+            .await?;
         self.json_result(&hits)
     }
 
@@ -294,14 +310,25 @@ impl MediumScraperServer {
             return Err(McpError::invalid_params("urls must not be empty", None));
         }
         if args.urls.len() > 20 {
-            return Err(McpError::invalid_params("urls is limited to 20 per call", None));
+            return Err(McpError::invalid_params(
+                "urls is limited to 20 per call",
+                None,
+            ));
         }
-        let format = args.format.as_deref().map(OutputFormat::parse).unwrap_or(OutputFormat::Markdown);
+        let format = args
+            .format
+            .as_deref()
+            .map(OutputFormat::parse)
+            .unwrap_or(OutputFormat::Markdown);
         let opts = FetchOptions {
             format,
             max_chars: args.max_chars.unwrap_or(self.cfg.max_content_chars),
             use_llm: args.use_llm.unwrap_or(false),
-            llm_instruction: args.llm_instruction.as_deref().map(|s| Box::leak(s.to_string().into_boxed_str())).map(|s| &*s),
+            llm_instruction: args
+                .llm_instruction
+                .as_deref()
+                .map(|s| Box::leak(s.to_string().into_boxed_str()))
+                .map(|s| &*s),
         };
         let crawler = Crawler {
             cfg: self.cfg.clone(),
@@ -343,7 +370,10 @@ impl MediumScraperServer {
         Parameters(args): Parameters<ValidateSetupArgs>,
     ) -> Result<CallToolResult, McpError> {
         let mut report = serde_json::Map::new();
-        report.insert("version".into(), serde_json::Value::String(crate::VERSION.into()));
+        report.insert(
+            "version".into(),
+            serde_json::Value::String(crate::VERSION.into()),
+        );
         report.insert(
             "medium_cookies_configured".into(),
             serde_json::Value::Bool(self.cfg.medium_cookies.is_some()),
@@ -384,7 +414,9 @@ impl MediumScraperServer {
                     report.insert("test_url".into(), serde_json::Value::String(test_url));
                     report.insert(
                         "test_full_content".into(),
-                        serde_json::Value::Bool(!article.paywalled && article.meta.word_count > 120),
+                        serde_json::Value::Bool(
+                            !article.paywalled && article.meta.word_count > 120,
+                        ),
                     );
                     report.insert(
                         "test_word_count".into(),
@@ -393,7 +425,10 @@ impl MediumScraperServer {
                 }
                 Err(e) => {
                     report.insert("test_url".into(), serde_json::Value::String(test_url));
-                    report.insert("test_error".into(), serde_json::Value::String(e.to_string()));
+                    report.insert(
+                        "test_error".into(),
+                        serde_json::Value::String(e.to_string()),
+                    );
                 }
             }
         }
@@ -402,6 +437,35 @@ impl MediumScraperServer {
 }
 
 impl MediumScraperServer {
+    pub fn list_tools(&self) -> Vec<rmcp::model::Tool> {
+        Self::tool_router().list_all()
+    }
+
+    pub async fn call_tool_cli(
+        &self,
+        name: &str,
+        args: serde_json::Value,
+    ) -> Result<CallToolResult, McpError> {
+        fn parse<T: serde::de::DeserializeOwned>(v: serde_json::Value) -> Result<T, McpError> {
+            serde_json::from_value(v)
+                .map_err(|e| McpError::invalid_params(format!("invalid arguments: {e}"), None))
+        }
+        match name {
+            "medium_scraper" => self.medium_scraper(Parameters(parse(args)?)).await,
+            "read_medium_post" => self.read_medium_post(Parameters(parse(args)?)).await,
+            "download_medium_post" => self.download_medium_post(Parameters(parse(args)?)).await,
+            "get_article_info" => self.get_article_info(Parameters(parse(args)?)).await,
+            "search_medium" => self.search_medium(Parameters(parse(args)?)).await,
+            "fetch_urls" => self.fetch_urls(Parameters(parse(args)?)).await,
+            "search_web" => self.search_web(Parameters(parse(args)?)).await,
+            "validate_setup" => self.validate_setup(Parameters(parse(args)?)).await,
+            other => Err(McpError::invalid_params(
+                format!("unknown tool '{other}' (run `medium-scraper-mcp tools` to list)"),
+                None,
+            )),
+        }
+    }
+
     async fn read_article(&self, url: &str, opts: ReadOptions) -> Result<Article, McpError> {
         if !parse::is_medium_url(url) {
             return Err(McpError::invalid_params(
@@ -436,10 +500,7 @@ impl MediumScraperServer {
         Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
     }
 
-    fn json_result<T: serde::Serialize>(
-        &self,
-        value: &T,
-    ) -> Result<CallToolResult, McpError> {
+    fn json_result<T: serde::Serialize>(&self, value: &T) -> Result<CallToolResult, McpError> {
         let json = serde_json::to_string_pretty(value)
             .map_err(|e| McpError::internal_error(e.to_string(), None))?;
         Ok(CallToolResult::success(vec![ContentBlock::text(json)]))

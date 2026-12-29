@@ -47,10 +47,7 @@ pub async fn transcript(cfg: &Config, http: &HttpFetcher, url: &str) -> Result<V
     if let Some(proxy) = &cfg.proxy {
         cmd.arg(format!("--proxy={proxy}"));
     }
-    let out = cmd
-        .output()
-        .await
-        .context("failed to run yt-dlp")?;
+    let out = cmd.output().await.context("failed to run yt-dlp")?;
     if !out.status.success() {
         return Err(anyhow!(
             "yt-dlp failed (exit {:?}) for {url}",
@@ -171,8 +168,7 @@ fn parse_vtt_or_srt(payload: &str) -> String {
             || line.starts_with("Kind:")
             || line.starts_with("Language:")
             || ts_re.is_match(line)
-            || line.chars().all(|c| c.is_ascii_digit() || c == ':')
-                && line.len() < 12
+            || line.chars().all(|c| c.is_ascii_digit() || c == ':') && line.len() < 12
         {
             continue;
         }
@@ -227,7 +223,11 @@ fn dedupe_lines(text: &str) -> String {
         if line.is_empty() {
             continue;
         }
-        if out_lines.last().map(|l: &String| l == line).unwrap_or(false) {
+        if out_lines
+            .last()
+            .map(|l: &String| l == line)
+            .unwrap_or(false)
+        {
             continue;
         }
         out_lines.push(line.to_string());
@@ -261,9 +261,13 @@ mod tests {
 
     #[test]
     fn supported_urls() {
-        assert!(is_supported_video_url("https://www.youtube.com/watch?v=abc"));
+        assert!(is_supported_video_url(
+            "https://www.youtube.com/watch?v=abc"
+        ));
         assert!(is_supported_video_url("https://youtu.be/abc"));
-        assert!(is_supported_video_url("https://www.bilibili.com/video/BV123"));
+        assert!(is_supported_video_url(
+            "https://www.bilibili.com/video/BV123"
+        ));
         assert!(is_supported_video_url("https://b23.tv/abc"));
         assert!(!is_supported_video_url("https://example.com/video"));
     }
@@ -280,7 +284,8 @@ mod tests {
 
     #[test]
     fn json3_parsing() {
-        let j3 = r#"{"events":[{"segs":[{"utf8":"Hi "},{"utf8":"there"}]},{"segs":[{"utf8":"Next"}]}]}"#;
+        let j3 =
+            r#"{"events":[{"segs":[{"utf8":"Hi "},{"utf8":"there"}]},{"segs":[{"utf8":"Next"}]}]}"#;
         let out = normalize_subtitle(j3, "https://example.com/cap.json3");
         assert!(out.contains("Hi there"));
         assert!(out.contains("Next"));

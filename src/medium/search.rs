@@ -30,7 +30,14 @@ impl<'a> MediumSearch<'a> {
         let mut hits: Vec<SearchHit> = Vec::new();
         let mut seen = std::collections::HashSet::new();
 
-        if let Ok(f) = self.http.get(&format!("https://medium.com/search/posts?q={}", urlencode(query)), None).await {
+        if let Ok(f) = self
+            .http
+            .get(
+                &format!("https://medium.com/search/posts?q={}", urlencode(query)),
+                None,
+            )
+            .await
+        {
             for hit in parse_search_html(&f.body) {
                 if seen.insert(hit.url.clone()) {
                     hits.push(hit);
@@ -88,7 +95,9 @@ impl<'a> MediumSearch<'a> {
 pub fn parse_search_html(html: &str) -> Vec<SearchHit> {
     let doc = Html::parse_document(html);
     let mut hits = Vec::new();
-    if let Ok(sel) = Selector::parse("div[data-test-id='postPreview'], div[data-testid='postPreview']") {
+    if let Ok(sel) =
+        Selector::parse("div[data-test-id='postPreview'], div[data-testid='postPreview']")
+    {
         for el in doc.select(&sel) {
             let title = el
                 .select(&Selector::parse("h2, h3").unwrap())
@@ -103,13 +112,20 @@ pub fn parse_search_html(html: &str) -> Vec<SearchHit> {
                 continue;
             }
             let author = el
-                .select(&Selector::parse("a[data-testid='authorName'], a[data-test-id='authorName']").unwrap())
+                .select(
+                    &Selector::parse("a[data-testid='authorName'], a[data-test-id='authorName']")
+                        .unwrap(),
+                )
                 .next()
                 .map(|a| a.text().collect::<String>().trim().to_string())
                 .filter(|s| !s.is_empty())
                 .unwrap_or_else(|| author_from_url(&href));
             hits.push(SearchHit {
-                title: if title.is_empty() { "Untitled".into() } else { title },
+                title: if title.is_empty() {
+                    "Untitled".into()
+                } else {
+                    title
+                },
                 url: href.clone(),
                 author,
                 snippet: String::new(),
@@ -153,7 +169,11 @@ pub fn parse_tag_page(html: &str) -> Vec<SearchHit> {
             let Some(a) = h
                 .select(&Selector::parse("a[href]").unwrap())
                 .next()
-                .or_else(|| h.parent().and_then(scraper::ElementRef::wrap).and_then(|p| p.select(&Selector::parse("a[href]").unwrap()).next()))
+                .or_else(|| {
+                    h.parent()
+                        .and_then(scraper::ElementRef::wrap)
+                        .and_then(|p| p.select(&Selector::parse("a[href]").unwrap()).next())
+                })
             else {
                 continue;
             };
@@ -233,7 +253,10 @@ mod tests {
         let hits = parse_search_html(html);
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].title, "A Great Post");
-        assert_eq!(hits[0].url, "https://medium.com/@writer/some-post-a1b2c3d4e5f6");
+        assert_eq!(
+            hits[0].url,
+            "https://medium.com/@writer/some-post-a1b2c3d4e5f6"
+        );
         assert_eq!(hits[0].author, "Writer Name");
     }
 

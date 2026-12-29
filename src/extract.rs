@@ -41,8 +41,8 @@ pub fn parse_meta(doc: &Html) -> PageMeta {
         .or_else(|| get("meta[property='article:author']", "content"));
     meta.published = get("meta[property='article:published_time']", "content")
         .or_else(|| get("meta[name='parsely-pub-date']", "content"));
-    meta.canonical = get("link[rel='canonical']", "href")
-        .or_else(|| get("meta[property='og:url']", "content"));
+    meta.canonical =
+        get("link[rel='canonical']", "href").or_else(|| get("meta[property='og:url']", "content"));
     meta.keywords = get("meta[name='keywords']", "content")
         .or_else(|| get("meta[property='article:tag']", "content"));
     meta
@@ -285,7 +285,10 @@ mod tests {
         assert_eq!(meta.description.as_deref(), Some("Desc here"));
         assert_eq!(meta.author.as_deref(), Some("Jane Writer"));
         assert_eq!(meta.published.as_deref(), Some("2025-01-30T10:00:00Z"));
-        assert_eq!(meta.canonical.as_deref(), Some("https://example.com/canonical"));
+        assert_eq!(
+            meta.canonical.as_deref(),
+            Some("https://example.com/canonical")
+        );
     }
 
     #[test]
@@ -321,7 +324,11 @@ mod tests {
     fn blocked_detection() {
         assert!(is_blocked("Just a moment..."));
         assert!(is_blocked("Verify you are human"));
-        assert!(!is_blocked("An article about Cloudflare architecture with lots of text. ".repeat(50).as_str()));
+        assert!(!is_blocked(
+            "An article about Cloudflare architecture with lots of text. "
+                .repeat(50)
+                .as_str()
+        ));
         assert!(is_blocked(""));
     }
 
